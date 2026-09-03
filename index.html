@@ -482,8 +482,8 @@ function semesterFixedContent(semIdx,cont){
       S.starOffered=true;
       card('gold','繁星計畫','最近到了繁星推薦甄選的時間——你高一到高二的段考表現一直很穩定，導師主動找你，問要不要用繁星資格申請大學。');
       choose('要不要申請繁星？',[
-        {t:'申請繁星，提前定案',s:'直接以繁星資格畢業，跳過學測/分科壓力',main:true,f:()=>{ S.starTaken=true; card('gold','決定申請','決定用繁星資格申請，穩紮穩打的高一高二總算派上用場。'); board(); cont(); }},
-        {t:'不申請，賭一把學測拚更好的學校',f:()=>{ card('info','決定放手一搏','覺得自己還有機會拚更好的學校，決定不用繁星資格，全力衝刺學測。'); cont(); }}
+        {t:'申請繁星，提前定案',s:S.track==='gen'?'直接以繁星資格畢業，跳過學測/分科壓力':'直接以繁星資格畢業，跳過統測壓力',main:true,f:()=>{ S.starTaken=true; card('gold','決定申請','決定用繁星資格申請，穩紮穩打的高一高二總算派上用場。'); board(); cont(); }},
+        {t:S.track==='gen'?'不申請，賭一把學測拚更好的學校':'不申請，賭一把統測拚更好的學校',f:()=>{ card('info','決定放手一搏',`覺得自己還有機會拚更好的學校，決定不用繁星資格，全力衝刺${S.track==='gen'?'學測':'統測'}。`); cont(); }}
       ]);
       return;
     }
@@ -1460,8 +1460,8 @@ function finalSprintEvent(){
           board(); }},
       {t:'維持正常作息，穩紮穩打',f:()=>{
           trackPersona('Risk',-1);
-          applyEff({study:8,energy:-2});
-          card('info','穩紮穩打','決定按照原本的步調，該讀的讀、該睡的睡，不逼自己硬拚。課業 <b class="up">+8</b>，精力 <b class="dn">-2</b>。');
+          applyEff({study:3,energy:-2});
+          card('info','穩紮穩打','決定按照原本的步調，該讀的讀、該睡的睡，不逼自己硬拚。課業 <b class="up">+3</b>，精力 <b class="dn">-2</b>。');
           board(); }}
     ]};
 }
@@ -1532,7 +1532,7 @@ function jobManagerStep(next){
   } else { next(); }
 }
 function serviceRole1Step(next){
-  if(!S.serviceRole1Offered && S.serviceScore>=4){
+  if(!S.serviceRole1Offered && S.serviceScore>=4 && S.faith>=40){
     S.serviceRole1Offered=true;
     card('info','服事邀約','聚會後，牧者或輔導特地留下來找你，說看見你這陣子在敬拜或聚會中的投入，問你要不要開始固定服事——像是司琴、司事，或負責招待。');
     choose('要接下服事崗位嗎？',[
@@ -1546,7 +1546,7 @@ function serviceRole1Step(next){
   } else { next(); }
 }
 function serviceRole2Step(next){
-  if(S.serviceTier===1 && !S.serviceRole2Offered && S.serviceScore>=6){
+  if(S.serviceTier===1 && !S.serviceRole2Offered && S.serviceScore>=6 && S.faith>=60){
     S.serviceRole2Offered=true;
     card('info','小組長邀約','牧者私下找你談話，說這陣子看見你在服事上的穩定跟成長，問你要不要試著帶一個小組，成為別人生命中的陪伴者。');
     choose('要接下小組長／主領嗎？',[
@@ -1834,6 +1834,13 @@ const GEN_60_TIERS=[
   {min:25,t:'一般私立大學／科系',d:'成績普通，還是能找到一個能安心念下去的科系。'},
   {min:0,t:'落點不理想，考慮重考或分科測驗',d:'這次學測沒有考出理想的成績，未來的路要重新想一想。'}
 ];
+const STAR_TIERS=[
+  {min:54,t:'頂尖國立大學熱門科系',d:'高一高二的成績穩紮穩打，繁星資格直接錄取到最理想的學校跟科系。'},
+  {min:45,t:'優質國立大學／頂尖私立大學',d:'成績穩健，繁星資格讓選校選系都有不錯的空間。'},
+  {min:35,t:'一般國立大學／優質私立大學',d:'不是最頂尖，但繁星資格也讓你交出了一張對得起自己的成績單。'},
+  {min:25,t:'一般私立大學／科系',d:'成績普通，繁星資格還是幫你找到了一個能安心念下去的科系。'},
+  {min:0,t:'落點普通，但省去了大考的煎熬',d:'繁星資格讓你不用再拚大考，只是落點沒有想像中理想。'}
+];
 const VOC_75_TIERS=[
   {min:63,t:'頂尖科大龍頭系',d:'統測成績亮眼，龍頭科大的熱門系任你挑。'},
   {min:52,t:'優質國立科大／私立科大熱門系',d:'成績不錯，能進到不錯的科大就讀理想科系。'},
@@ -1857,12 +1864,12 @@ function scaleAndTier(raw0to100,mode){
 }
 function computePrelimGenScore(){
   const avg=S.scores.length? S.scores.reduce((a,b)=>a+b,0)/S.scores.length : 0;
-  const raw=clamp(Math.round(avg*0.35+S.study*0.65+N0(8)),0,100);
+  const raw=clamp(Math.round(avg*0.4+S.study*0.75+N0(8)),0,100);
   return scaleAndTier(raw,'gen60').scaled;
 }
 function endGame(){
   const avgStudy=S.scores.reduce((a,b)=>a+b,0)/S.scores.length;
-  const rawFinal=clamp(Math.round(avgStudy*0.35+S.study*0.65+N0(8)),0,100);
+  const rawFinal=clamp(Math.round(avgStudy*0.4+S.study*0.75+N0(8)),0,100);
   if(rawFinal-avgStudy>=15) traitCard('darkhorse','考運黑馬','平常表現普普，會考／統測當天卻超常發揮。');
   if(S.skipCount===0 && S.everSkippedChurch===false && S.sickLeaveCount===0) traitCard('perfectattend','全勤生','三年幾乎沒有缺席過重要的事，連生病都是硬撐過去的。');
   if(S.social<=25) traitCard('loner','邊緣人','三年下來，朋友圈始終沒有太熱鬧，但也習慣了自己的步調。');
@@ -1903,10 +1910,10 @@ function endGame(){
     const avgEarly = early.length ? early.reduce((a,b)=>a+b,0)/early.length : 70;
     scaled=clamp(Math.round(36+(avgEarly-70)*0.75+N0(4)),25,60);
     full=60;
-    tier = GEN_60_TIERS.find(t=>scaled>=t.min) || GEN_60_TIERS[GEN_60_TIERS.length-1];
+    tier = STAR_TIERS.find(t=>scaled>=t.min) || STAR_TIERS[STAR_TIERS.length-1];
   } else if(S.track==='gen'){
     if(S.examPath==='fenke'){
-      const raw2=clamp(Math.round(avgStudy*0.35+S.study*0.65+N0(10)),0,100);
+      const raw2=clamp(Math.round(avgStudy*0.4+S.study*0.75+N0(10)),0,100);
       ({scaled,full,tier}=scaleAndTier(raw2,'fenke240'));
       label='分科測驗成績';
     } else {
@@ -1968,11 +1975,6 @@ function endGame(){
     }
     const ybHtml=yb.map(m=>`<b>${m.name}</b>：「${m.text}」`).join('<br><br>');
     card('info','畢業紀念冊',ybHtml);
-  }
-
-  /* 導師評語：把三年回顧用導師的口吻放進成績單裡 */
-  if(S.finalProfileText){
-    card('profile','導師評語',`這三年，我在辦公室的窗口看著你走過來——${S.finalProfileText}<br><br>畢業快樂，希望你帶著這份連自己都還在慢慢認識的樣子，繼續往前走。`);
   }
 
   /* 2. 學測/統測/分科成績、升學管道 */
@@ -2124,7 +2126,22 @@ function drawEndingCanvas(result,traitList){
     }
   }
   y+=10;
-  sc.fillStyle='#a7b4c9'; sc.font='11px monospace'; sc.fillText('共走過 3 年六個學期 ・ SchoolLife v1.1',contentX,y+8);
+
+  /* 4. 導師評語 */
+  if(S.finalProfileText){
+    sc.fillStyle='#2f9bf0'; sc.font='bold 15px sans-serif'; sc.fillText('導師評語',contentX,y+11); y+=30;
+    const teacherText=`這三年，我在辦公室的窗口看著你走過來——${S.finalProfileText.replace(/<br\s*\/?>/gi,' ')}畢業快樂，希望你帶著這份連自己都還在慢慢認識的樣子，繼續往前走。`;
+    sc.font='13px sans-serif';
+    const teacherLines=wrapLines(sc,teacherText,contentW-36);
+    const teacherCardH=teacherLines.length*20+30;
+    roundRectPath(sc,contentX,y,contentW,teacherCardH,10);
+    sc.fillStyle='#fffbe8'; sc.fill(); sc.strokeStyle='#ffe27a'; sc.lineWidth=1; sc.stroke();
+    sc.fillStyle='#5a4400'; sc.font='13px sans-serif';
+    drawLines(sc,teacherLines,contentX+18,y+24,20);
+    y+=teacherCardH+26;
+  }
+
+  sc.fillStyle='#a7b4c9'; sc.font='11px monospace'; sc.fillText('共走過 3 年六個學期 ・ SchoolLife ver3.4',contentX,y+8);
   y+=26;
   const contentH=y;
 
